@@ -1,0 +1,14 @@
+D:/projstm32/stmproject/project1/Core/Src/main.c:101:5:main	136	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:214:6:SystemClock_Config	88	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:256:13:MX_CRC_Init	8	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:282:13:MX_SPI1_Init	8	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:320:13:MX_SPI2_Init	8	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:355:13:MX_DMA_Init	16	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:383:13:MX_GPIO_Init	40	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:415:6:HAL_SPI_TxRxCpltCallback	16	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:423:6:HAL_SPI_ErrorCallback	16	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:437:6:StartDefaultTask	16	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:455:6:StartMasterTask	24	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:539:6:StartSlaveTask	24	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:621:6:HAL_TIM_PeriodElapsedCallback	16	static
+D:/projstm32/stmproject/project1/Core/Src/main.c:639:6:Error_Handler	4	static,ignoring_inline_asm

@@ -1,0 +1,5 @@
+D:/projstm32/stmproject/project1/Core/Src/stm32f4xx_hal_msp.c:70:6:HAL_MspInit	1
+D:/projstm32/stmproject/project1/Core/Src/stm32f4xx_hal_msp.c:95:6:HAL_CRC_MspInit	2
+D:/projstm32/stmproject/project1/Core/Src/stm32f4xx_hal_msp.c:118:6:HAL_CRC_MspDeInit	2
+D:/projstm32/stmproject/project1/Core/Src/stm32f4xx_hal_msp.c:140:6:HAL_SPI_MspInit	7
+D:/projstm32/stmproject/project1/Core/Src/stm32f4xx_hal_msp.c:285:6:HAL_SPI_MspDeInit	3

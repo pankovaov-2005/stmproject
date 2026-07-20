@@ -1,0 +1,3 @@
+D:/projstm32/stmproject/project1/Core/Src/stm32f4xx_hal_timebase_tim.c:41:19:HAL_InitTick	4
+D:/projstm32/stmproject/project1/Core/Src/stm32f4xx_hal_timebase_tim.c:111:6:HAL_SuspendTick	1
+D:/projstm32/stmproject/project1/Core/Src/stm32f4xx_hal_timebase_tim.c:123:6:HAL_ResumeTick	1

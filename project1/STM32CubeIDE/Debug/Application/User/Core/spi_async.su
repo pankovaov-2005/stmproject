@@ -1,0 +1,11 @@
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:11:13:SPI_Async_CsAssert	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:19:13:SPI_Async_CsDeassert	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:27:13:SPI_Async_SignalDoneFromIsr	24	static,ignoring_inline_asm
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:39:6:SPI_Async_SemDrain	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:46:6:SPI_Async_Init	24	static
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:78:6:SPI_Async_PrepareMasterTx	24	static
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:85:6:SPI_Async_PrepareSlaveTx	24	static
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:92:6:SPI_Async_MasterStartTransfer	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:110:6:SPI_Async_SlaveArmTransfer	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:126:6:SPI_Async_OnTransferComplete	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_async.c:144:6:SPI_Async_OnTransferError	16	static

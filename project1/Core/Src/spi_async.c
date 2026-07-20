@@ -4,6 +4,7 @@
  */
 #include "spi_async.h"
 #include "main.h"
+#include "string.h"
 
 static SpiExchangeContext_t *s_ctx = NULL;
 

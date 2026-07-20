@@ -149,15 +149,15 @@ int main(void)
   /* Create the semaphores(s) */
   /* definition and creation of semSpi1Done */
   osSemaphoreDef(semSpi1Done);
-  semSpi1DoneHandle = osSemaphoreCreate(osSemaphore(semSpi1Done), 0);
+  semSpi1DoneHandle = osSemaphoreCreate(osSemaphore(semSpi1Done), 1);
 
   /* definition and creation of semSpi2Done */
   osSemaphoreDef(semSpi2Done);
-  semSpi2DoneHandle = osSemaphoreCreate(osSemaphore(semSpi2Done), 0);
+  semSpi2DoneHandle = osSemaphoreCreate(osSemaphore(semSpi2Done), 1);
 
   /* definition and creation of semSlaveReady */
   osSemaphoreDef(semSlaveReady);
-  semSlaveReadyHandle = osSemaphoreCreate(osSemaphore(semSlaveReady), 0);
+  semSlaveReadyHandle = osSemaphoreCreate(osSemaphore(semSlaveReady), 1);
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
   SPI_Async_Init(&s_spi_ctx, &hspi1, &hspi2,
@@ -393,7 +393,7 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(SPI1_CS_GPIO_Port, SPI1_CS_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(SPI1_CS_GPIO_Port, SPI1_CS_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin : SPI1_CS_Pin */
   GPIO_InitStruct.Pin = SPI1_CS_Pin;

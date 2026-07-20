@@ -1,0 +1,7 @@
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:9:13:SPI_Blob_FillPattern	2
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:19:6:SPI_Blob_Init	1
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:25:6:SPI_RxAssembler_Init	1
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:32:6:SPI_RxAssembler_StoreBlock	3
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:49:6:SPI_RxAssembler_IsComplete	1
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:54:6:SPI_Blob_CopyBlock	2
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:65:10:SPI_RxAssembler_CalculateCrc	1
