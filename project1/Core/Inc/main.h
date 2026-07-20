@@ -31,12 +31,27 @@ extern "C" {
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "spi_config.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/
 /* USER CODE BEGIN ET */
+#include <stdbool.h>
 
+/** Результаты проверки CRC после полного обмена (для отладки/watch). */
+typedef struct
+{
+  volatile bool master_tx_complete;
+  volatile bool slave_tx_complete;
+  volatile bool master_rx_complete;
+  volatile bool slave_rx_complete;
+  volatile bool master_crc_match;
+  volatile bool slave_crc_match;
+  volatile uint16_t master_blob_crc;
+  volatile uint16_t slave_blob_crc;
+  volatile uint16_t master_rx_crc;
+  volatile uint16_t slave_rx_crc;
+} SpiExchangeResult_t;
 /* USER CODE END ET */
 
 /* Exported constants --------------------------------------------------------*/
@@ -53,7 +68,7 @@ extern "C" {
 void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
-
+extern SpiExchangeResult_t g_spi_result;
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/

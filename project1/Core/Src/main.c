@@ -22,7 +22,13 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "crc16.h"
+#include "spi_blob.h"
+#include "spi_async.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "semphr.h"
+#include <string.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -57,7 +63,15 @@ osSemaphoreId semSpi1DoneHandle;
 osSemaphoreId semSpi2DoneHandle;
 osSemaphoreId semSlaveReadyHandle;
 /* USER CODE BEGIN PV */
+static SpiBlob_t s_master_blob;
+static SpiBlob_t s_slave_blob;
+static SpiRxAssembler_t s_master_rx;
+static SpiRxAssembler_t s_slave_rx;
+static SpiExchangeContext_t s_spi_ctx;
+static uint8_t s_master_tx_block[SPI_BLOCK_SIZE];
+static uint8_t s_slave_tx_block[SPI_BLOCK_SIZE];
 
+volatile SpiExchangeResult_t g_spi_result;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -114,7 +128,18 @@ int main(void)
   MX_SPI1_Init();
   MX_SPI2_Init();
   /* USER CODE BEGIN 2 */
+  SPI_Blob_Init(&s_master_blob, &s_slave_blob);
+  SPI_RxAssembler_Init(&s_master_rx);
+  SPI_RxAssembler_Init(&s_slave_rx);
 
+  g_spi_result.master_blob_crc = s_master_blob.crc16;
+  g_spi_result.slave_blob_crc = s_slave_blob.crc16;
+  g_spi_result.master_tx_complete = false;
+  g_spi_result.slave_tx_complete = false;
+  g_spi_result.master_rx_complete = false;
+  g_spi_result.slave_rx_complete = false;
+  g_spi_result.master_crc_match = false;
+  g_spi_result.slave_crc_match = false;
   /* USER CODE END 2 */
 
   /* USER CODE BEGIN RTOS_MUTEX */
@@ -124,18 +149,21 @@ int main(void)
   /* Create the semaphores(s) */
   /* definition and creation of semSpi1Done */
   osSemaphoreDef(semSpi1Done);
-  semSpi1DoneHandle = osSemaphoreCreate(osSemaphore(semSpi1Done), 1);
+  semSpi1DoneHandle = osSemaphoreCreate(osSemaphore(semSpi1Done), 0);
 
   /* definition and creation of semSpi2Done */
   osSemaphoreDef(semSpi2Done);
-  semSpi2DoneHandle = osSemaphoreCreate(osSemaphore(semSpi2Done), 1);
+  semSpi2DoneHandle = osSemaphoreCreate(osSemaphore(semSpi2Done), 0);
 
   /* definition and creation of semSlaveReady */
   osSemaphoreDef(semSlaveReady);
-  semSlaveReadyHandle = osSemaphoreCreate(osSemaphore(semSlaveReady), 1);
+  semSlaveReadyHandle = osSemaphoreCreate(osSemaphore(semSlaveReady), 0);
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
-  /* add semaphores, ... */
+  SPI_Async_Init(&s_spi_ctx, &hspi1, &hspi2,
+                 (SemaphoreHandle_t)semSpi1DoneHandle,
+                 (SemaphoreHandle_t)semSpi2DoneHandle,
+                 (SemaphoreHandle_t)semSlaveReadyHandle);
   /* USER CODE END RTOS_SEMAPHORES */
 
   /* USER CODE BEGIN RTOS_TIMERS */
@@ -365,7 +393,7 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(SPI1_CS_GPIO_Port, SPI1_CS_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(SPI1_CS_GPIO_Port, SPI1_CS_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin : SPI1_CS_Pin */
   GPIO_InitStruct.Pin = SPI1_CS_Pin;
@@ -381,6 +409,22 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 
+/**
+ * @brief Вызывается HAL по завершении DMA full-duplex обмена.
+ */
+void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi)
+{
+  SPI_Async_OnTransferComplete(hspi);
+}
+
+/**
+ * @brief Вызывается HAL при ошибке SPI/DMA.
+ */
+void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi)
+{
+  SPI_Async_OnTransferError(hspi);
+}
+
 /* USER CODE END 4 */
 
 /* USER CODE BEGIN Header_StartDefaultTask */
@@ -393,10 +437,10 @@ static void MX_GPIO_Init(void)
 void StartDefaultTask(void const * argument)
 {
   /* USER CODE BEGIN 5 */
-  /* Infinite loop */
-  for(;;)
+  for (;;)
   {
-    osDelay(1);
+    /* После обмена обе стороны выставляют флаги — здесь можно повесить breakpoint. */
+    osDelay(500);
   }
   /* USER CODE END 5 */
 }
@@ -411,10 +455,76 @@ void StartDefaultTask(void const * argument)
 void StartMasterTask(void const * argument)
 {
   /* USER CODE BEGIN StartMasterTask */
-  /* Infinite loop */
-  for(;;)
+  TickType_t last_wake = xTaskGetTickCount();
+  uint16_t tx_block = 0U;
+
+  /*
+   * Алгоритм Master (5 Гц):
+   * 1. Ждём, пока Slave вооружит DMA (semSlaveReady).
+   * 2. Берём очередной 64-байтный блок из master-блоба.
+   * 3. CS↓ → HAL_SPI_TransmitReceive_DMA → ждём semSpi1Done.
+   * 4. Кладём принятый блок slave в сборщик по индексу slave.tx_block_idx.
+   * 5. Продолжаем, пока не отправим 160 блоков И не примем 160 блоков slave.
+   */
+  for (;;)
   {
-    osDelay(1);
+    if (g_spi_result.master_tx_complete && g_spi_result.master_rx_complete)
+    {
+      osDelay(1000);
+      continue;
+    }
+
+    vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(SPI_MASTER_PERIOD_MS));
+
+    if (osSemaphoreWait(semSlaveReadyHandle, SPI_DMA_TIMEOUT_MS) != osOK)
+    {
+      continue;
+    }
+
+    if (tx_block < SPI_BLOCK_COUNT)
+    {
+      SPI_Blob_CopyBlock(&s_master_blob, tx_block, s_master_tx_block);
+    }
+    else
+    {
+      memset(s_master_tx_block, 0, SPI_BLOCK_SIZE);
+    }
+
+    SPI_Async_PrepareMasterTx(&s_spi_ctx, s_master_tx_block, tx_block);
+
+    if (!SPI_Async_MasterStartTransfer(&s_spi_ctx))
+    {
+      continue;
+    }
+
+    if (osSemaphoreWait(semSpi1DoneHandle, SPI_DMA_TIMEOUT_MS) != osOK)
+    {
+      continue;
+    }
+
+    SPI_RxAssembler_StoreBlock(&s_master_rx, s_spi_ctx.slave.tx_block_idx, s_spi_ctx.master.rx_buf);
+    if (tx_block < SPI_BLOCK_COUNT)
+    {
+      tx_block++;
+    }
+
+    if (tx_block >= SPI_BLOCK_COUNT)
+    {
+      g_spi_result.master_tx_complete = true;
+    }
+
+    if (SPI_RxAssembler_IsComplete(&s_master_rx))
+    {
+      g_spi_result.master_rx_complete = true;
+      g_spi_result.master_rx_crc = SPI_RxAssembler_CalculateCrc(&s_master_rx);
+      g_spi_result.master_crc_match =
+          (g_spi_result.master_rx_crc == g_spi_result.slave_blob_crc);
+    }
+
+    if (g_spi_result.master_tx_complete && g_spi_result.master_rx_complete)
+    {
+      s_spi_ctx.master_crc_ok = g_spi_result.master_crc_match;
+    }
   }
   /* USER CODE END StartMasterTask */
 }
@@ -429,10 +539,73 @@ void StartMasterTask(void const * argument)
 void StartSlaveTask(void const * argument)
 {
   /* USER CODE BEGIN StartSlaveTask */
-  /* Infinite loop */
-  for(;;)
+  TickType_t last_advance = xTaskGetTickCount();
+  uint16_t tx_block = 0U;
+
+  /*
+   * Алгоритм Slave (3 Гц на смену блока):
+   * 1. Вооружаем DMA заранее — slave должен быть готов до тактов master.
+   * 2. После каждого обмена сохраняем блок master по master.tx_block_idx.
+   * 3. Каждые 333 мс продвигаем tx_block (новый блок slave-блоба).
+   * 4. Снова вооружаем DMA и отдаём semSlaveReady.
+   * 5. По приёму 160 блоков считаем CRC и сравниваем с CRC master-блоба.
+   */
+  SPI_Blob_CopyBlock(&s_slave_blob, tx_block, s_slave_tx_block);
+  SPI_Async_PrepareSlaveTx(&s_spi_ctx, s_slave_tx_block, tx_block);
+
+  if (!SPI_Async_SlaveArmTransfer(&s_spi_ctx))
   {
-    osDelay(1);
+    Error_Handler();
+  }
+
+  for (;;)
+  {
+    if (osSemaphoreWait(semSpi2DoneHandle, osWaitForever) != osOK)
+    {
+      continue;
+    }
+
+    SPI_RxAssembler_StoreBlock(&s_slave_rx, s_spi_ctx.master.tx_block_idx, s_spi_ctx.slave.rx_buf);
+    if (SPI_RxAssembler_IsComplete(&s_slave_rx))
+    {
+      g_spi_result.slave_rx_complete = true;
+      g_spi_result.slave_rx_crc = SPI_RxAssembler_CalculateCrc(&s_slave_rx);
+      g_spi_result.slave_crc_match =
+          (g_spi_result.slave_rx_crc == g_spi_result.master_blob_crc);
+      s_spi_ctx.slave_crc_ok = g_spi_result.slave_crc_match;
+    }
+
+    if ((xTaskGetTickCount() - last_advance) >= pdMS_TO_TICKS(SPI_SLAVE_PERIOD_MS))
+    {
+      last_advance = xTaskGetTickCount();
+
+      if (tx_block < SPI_BLOCK_COUNT)
+      {
+        tx_block++;
+      }
+
+      if (tx_block >= SPI_BLOCK_COUNT)
+      {
+        g_spi_result.slave_tx_complete = true;
+      }
+    }
+
+    if (tx_block < SPI_BLOCK_COUNT)
+    {
+      SPI_Blob_CopyBlock(&s_slave_blob, tx_block, s_slave_tx_block);
+    }
+    else
+    {
+      memset(s_slave_tx_block, 0, SPI_BLOCK_SIZE);
+    }
+
+    SPI_Async_PrepareSlaveTx(&s_spi_ctx, s_slave_tx_block,
+                             (tx_block < SPI_BLOCK_COUNT) ? tx_block : (SPI_BLOCK_COUNT - 1U));
+
+    if (!SPI_Async_SlaveArmTransfer(&s_spi_ctx))
+    {
+      Error_Handler();
+    }
   }
   /* USER CODE END StartSlaveTask */
 }
