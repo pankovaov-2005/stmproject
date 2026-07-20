@@ -11,7 +11,7 @@
 
 typedef struct
 {
-  uint8_t data[SPI_BLOB_SIZE];
+  uint8_t data;
   uint16_t crc16;
 } SpiBlob_t;
 

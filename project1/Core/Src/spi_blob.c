@@ -6,20 +6,30 @@
 #include "crc16.h"
 #include <string.h>
 
-static void SPI_Blob_FillPattern(SpiBlob_t *blob, uint8_t seed)
+static uint8_t SPI_Blob_GetByte(uint8_t data, uint32_t index)
 {
+  return (uint8_t)(data + (uint8_t)(index * 7U) + (uint8_t)(index >> 3));
+}
+
+static uint16_t SPI_Blob_CalculateSeedCrc(uint8_t data)
+{
+  uint16_t crc = 0xFFFFU;
+
   for (uint32_t i = 0U; i < SPI_BLOB_SIZE; i++)
   {
-    blob->data[i] = (uint8_t)(seed + (uint8_t)(i * 7U) + (uint8_t)(i >> 3));
+    crc = CRC16_UpdateByte(crc, SPI_Blob_GetByte(data, i));
   }
 
-  blob->crc16 = CRC16_Calculate(blob->data, SPI_BLOB_SIZE);
+  return crc;
 }
 
 void SPI_Blob_Init(SpiBlob_t *master_blob, SpiBlob_t *slave_blob)
 {
-  SPI_Blob_FillPattern(master_blob, 0x10U);
-  SPI_Blob_FillPattern(slave_blob, 0xA0U);
+  master_blob->data = 0x10U;
+  master_blob->crc16 = SPI_Blob_CalculateSeedCrc(master_blob->data);
+
+  slave_blob->data = 0xA0U;
+  slave_blob->crc16 = SPI_Blob_CalculateSeedCrc(slave_blob->data);
 }
 
 void SPI_RxAssembler_Init(SpiRxAssembler_t *assembler)
@@ -59,7 +69,12 @@ void SPI_Blob_CopyBlock(const SpiBlob_t *blob, uint16_t block_idx, uint8_t *dst)
     return;
   }
 
-  memcpy(dst, &blob->data[block_idx * SPI_BLOCK_SIZE], SPI_BLOCK_SIZE);
+  const uint32_t base = (uint32_t)block_idx * SPI_BLOCK_SIZE;
+
+  for (uint32_t i = 0U; i < SPI_BLOCK_SIZE; i++)
+  {
+    dst[i] = SPI_Blob_GetByte(blob->data, base + i);
+  }
 }
 
 uint16_t SPI_RxAssembler_CalculateCrc(const SpiRxAssembler_t *assembler)

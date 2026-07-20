@@ -1,7 +1,8 @@
-D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:9:13:SPI_Blob_FillPattern	24	static
-D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:19:6:SPI_Blob_Init	16	static
-D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:25:6:SPI_RxAssembler_Init	16	static
-D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:32:6:SPI_RxAssembler_StoreBlock	24	static
-D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:49:6:SPI_RxAssembler_IsComplete	16	static
-D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:54:6:SPI_Blob_CopyBlock	24	static
-D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:65:10:SPI_RxAssembler_CalculateCrc	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:9:16:SPI_Blob_GetByte	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:14:17:SPI_Blob_CalculateSeedCrc	32	static
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:26:6:SPI_Blob_Init	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:35:6:SPI_RxAssembler_Init	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:42:6:SPI_RxAssembler_StoreBlock	24	static
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:59:6:SPI_RxAssembler_IsComplete	16	static
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:64:6:SPI_Blob_CopyBlock	40	static
+D:/projstm32/stmproject/project1/Core/Src/spi_blob.c:80:10:SPI_RxAssembler_CalculateCrc	16	static

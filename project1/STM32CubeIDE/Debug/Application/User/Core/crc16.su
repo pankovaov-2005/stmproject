@@ -1,1 +1,2 @@
-D:/projstm32/stmproject/project1/Core/Src/crc16.c:7:10:CRC16_Calculate	32	static
+D:/projstm32/stmproject/project1/Core/Src/crc16.c:7:10:CRC16_UpdateByte	24	static
+D:/projstm32/stmproject/project1/Core/Src/crc16.c:25:10:CRC16_Calculate	24	static
