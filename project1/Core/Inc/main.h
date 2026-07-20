@@ -68,7 +68,7 @@ typedef struct
 void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
-extern SpiExchangeResult_t g_spi_result;
+extern volatile SpiExchangeResult_t g_spi_result;
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
